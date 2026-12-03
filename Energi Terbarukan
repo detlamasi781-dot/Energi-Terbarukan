@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Renewable Energy Explorer | Fisika Kelas X</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <!-- Banner Status Koneksi -->
+  <div id="offlineBanner" class="offline-banner hidden" role="alert">
+    ⚠️ Koneksi internet terputus. Anda tetap dapat belajar secara luring, namun pengiriman data ke Google Sheets akan tertunda hingga daring kembali.
+  </div>
+
+  <!-- Header Mobile -->
+  <header class="mobile-header">
+    <div class="brand-mini">
+      <span class="logo-badge">⚡</span>
+      <span>Renewable Energy Explorer</span>
+    </div>
+    <button id="menuToggle" class="btn-icon" aria-label="Buka Menu">☰</button>
+  </header>
+
+  <div class="app-layout">
+    <!-- Sidebar Navigasi -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-wrap">
+          <span class="logo-badge">⚡</span>
+          <div>
+            <h2>REE Physics</h2>
+            <small>Fisika Kelas X • Fase E</small>
+          </div>
+        </div>
+        <button id="closeSidebar" class="btn-icon mobile-only" aria-label="Tutup Menu">✕</button>
+      </div>
+
+      <!-- Mini Progress di Sidebar -->
+      <div class="sidebar-progress">
+        <div class="progress-label">
+          <span>Progres Belajar</span>
+          <strong id="sidebarProgressPct">0%</strong>
+        </div>
+        <div class="progress-bar-bg">
+          <div id="sidebarProgressBar" class="progress-bar-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <nav class="nav-menu" id="navMenu">
+        <button class="nav-item active" data-target="home">🏠 Beranda</button>
+        <button class="nav-item" data-target="intro">📘 Mengenal Energi Terbarukan</button>
+        <button class="nav-item" data-target="explore">🔋 Jelajahi 6 Energi</button>
+        <button class="nav-item" data-target="simulation">⚙️ Simulasi Perubahan Energi</button>
+        <button class="nav-item" data-target="games">🎮 Game Edukasi (5 Tantangan)</button>
+        <button class="nav-item" data-target="critical">🧠 Tantangan Berpikir Kritis</button>
+        <button class="nav-item" data-target="evaluation">📝 Evaluasi (15 Soal)</button>
+        <button class="nav-item" data-target="reflection">💭 Refleksi Pembelajaran</button>
+        <button class="nav-item" data-target="progress">📊 Progres & Rekap Belajar</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="LINK_GOOGLE_DOCS" target="_blank" rel="noopener" class="btn btn-outline-light btn-full">
+          📄 Baca Materi Lengkap
+        </a>
+      </div>
+    </aside>
+
+    <!-- Konten Utama -->
+    <main class="main-content">
+      <!-- 1. BERANDA -->
+      <section id="sec-home" class="page-section active">
+        <div class="hero-card">
+          <div class="hero-text">
+            <span class="badge-pill">Mata Pelajaran Fisika • SMA Kelas X (Fase E)</span>
+            <h1>RENEWABLE ENERGY EXPLORER</h1>
+            <p class="hero-tagline">
+              "Jelajahi Energi Terbarukan, Pahami Teknologinya, dan Wujudkan Masa Depan Berkelanjutan."
+            </p>
+            <div class="cp-box">
+              <strong>Capaian Pembelajaran:</strong> Peserta didik memahami bentuk-bentuk energi terbarukan, prinsip kerja teknologinya, serta transformasi energi dalam pemanfaatannya.
+            </div>
+            <div class="hero-actions">
+              <button class="btn btn-primary" onclick="navigateTo('intro')">🚀 MULAI EKSPLORASI</button>
+              <button class="btn btn-secondary" onclick="openGuideModal()">📖 PETUNJUK PENGGUNAAN</button>
+              <a href="LINK_GOOGLE_DOCS" target="_blank" rel="noopener" class="btn btn-accent">📄 BACA MATERI LENGKAP</a>
+            </div>
+          </div>
+
+          <!-- Ilustrasi SVG Gabungan 5 Teknologi Energi Terbarukan -->
+          <div class="hero-visual">
+            <svg viewBox="0 0 460 320" class="hero-svg" aria-label="Ilustrasi Energi Terbarukan">
+              <defs>
+                <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0f294a" />
+                  <stop offset="100%" stop-color="#1e4976" />
+                </linearGradient>
+                <linearGradient id="hillGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#10b981" />
+                  <stop offset="100%" stop-color="#047857" />
+                </linearGradient>
+              </defs>
+              <rect width="460" height="320" rx="20" fill="url(#skyGrad)" />
+              <!-- Matahari -->
+              <circle cx="385" cy="65" r="32" fill="#facc15" opacity="0.95" />
+              <circle cx="385" cy="65" r="44" fill="#facc15" opacity="0.2" />
+              <!-- Bukit Hijau -->
+              <path d="M0,220 Q130,150 260,215 T460,200 L460,320 L0,320 Z" fill="url(#hillGrad)" />
+              <!-- Bendungan & Air (PLTA) -->
+              <path d="M180,215 L235,215 L250,295 L165,295 Z" fill="#cbd5e1" />
+              <path d="M190,225 Q208,260 205,310 L235,310 Q232,260 225,225 Z" fill="#38bdf8" />
+              <!-- Turbin Angin -->
+              <g transform="translate(95, 115)">
+                <rect x="-3" y="0" width="6" height="90" fill="#f8fafc" />
+                <g class="spin-slow">
+                  <path d="M0,0 L-5,-42 L4,-42 Z" fill="#ffffff" />
+                  <path d="M0,0 L38,20 L33,28 Z" fill="#ffffff" />
+                  <path d="M0,0 L-36,22 L-31,30 Z" fill="#ffffff" />
+                </g>
+                <circle cx="0" cy="0" r="5" fill="#facc15" />
+              </g>
+              <!-- Panel Surya -->
+              <g transform="translate(295, 225)">
+                <polygon points="0,25 75,10 95,45 20,60" fill="#1d4ed8" stroke="#93c5fd" stroke-width="2" />
+                <line x1="25" y1="20" x2="45" y2="55" stroke="#93c5fd" stroke-width="1" />
+                <line x1="50" y1="15" x2="70" y2="50" stroke="#93c5fd" stroke-width="1" />
+                <line x1="10" y1="42" x2="85" y2="27" stroke="#93c5fd" stroke-width="1" />
+                <rect x="42" y="52" width="8" height="22" fill="#e2e8f0" />
+              </g>
+              <!-- Uap Geotermal & Bioenergi -->
+              <g transform="translate(45, 235)">
+                <rect x="0" y="18" width="42" height="32" rx="4" fill="#065f46" stroke="#6ee7b7" />
+                <circle cx="21" cy="18" r="16" fill="#059669" />
+                <text x="21" y="38" font-size="9" fill="#fff" text-anchor="middle" font-weight="bold">BIO</text>
+              </g>
+              <g transform="translate(395, 155)">
+                <path d="M10,45 L20,18 L30,45 Z" fill="#475569" />
+                <path d="M18,14 Q12,4 22,-4 Q28,4 22,12" fill="none" stroke="#e2e8f0" stroke-width="2.5" />
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Kartu Ringkasan Progres & Tujuan -->
+        <div class="grid-2 mt-24">
+          <div class="card">
+            <h3>🎯 Tujuan Pembelajaran</h3>
+            <ul class="check-list">
+              <li>Menjelaskan pengertian dan karakteristik energi terbarukan.</li>
+              <li>Mengidentifikasi 6 bentuk utama energi terbarukan.</li>
+              <li>Menjelaskan prinsip kerja teknologi pembangkit listrik energi bersih.</li>
+              <li>Menganalisis perubahan energi (transformasi energi) tiap teknologi.</li>
+              <li>Menerapkan konsep energi terbarukan pada kasus kontekstual (termasuk wilayah pesisir/kepulauan seperti Batam & Kepri).</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h3>📈 Status Progres Belajar Kamu</h3>
+            <p class="muted">Selesaikan seluruh eksplorasi materi, simulasi, 5 mini-game, evaluasi 15 soal, dan refleksi.</p>
+            <div class="progress-stats-mini">
+              <div class="stat-pill">
+                <span id="homeMatCount">0/6</span>
+                <small>Energi Dipelajari</small>
+              </div>
+              <div class="stat-pill">
+                <span id="homeGameCount">0/5</span>
+                <small>Game Selesai</small>
+              </div>
+              <div class="stat-pill">
+                <span id="homeEvalScore">-</span>
+                <small>Nilai Evaluasi</small>
+              </div>
+            </div>
+            <div class="progress-bar-bg mt-16">
+              <div id="homeProgressBar" class="progress-bar-fill" style="width: 0%"></div>
+            </div>
+            <p class="mt-8"><strong id="homeProgressText">0% Selesai</strong></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. MENGENAL ENERGI TERBARUKAN -->
+      <section id="sec-intro" class="page-section">
+        <div class="section-header">
+          <h2>📘 Mengenal Energi Terbarukan</h2>
+          <p>Konsep dasar energi berkelanjutan dalam Fisika SMA Kelas X</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Apa itu Energi Terbarukan?</h3>
+            <p>
+              <strong>Energi terbarukan (renewable energy)</strong> adalah energi yang berasal dari proses alam yang berkelanjutan dan dapat diperbarui secara alami dalam waktu singkat relatif terhadap skala waktu manusia, seperti sinar matahari, angin, aliran air, panas bumi, biomassa, dan gerakan air laut.
+            </p>
+            <h4 class="mt-16">Karakteristik Utama:</h4>
+            <ul class="bullet-list">
+              <li><strong>Berkelanjutan:</strong> Tidak akan habis meskipun digunakan terus-menerus karena siklus alam memperbaruinya.</li>
+              <li><strong>Emisi Karbon Rendah:</strong> Tidak menghasilkan gas rumah kaca ($CO_2$, $CH_4$) secara masif saat beroperasi.</li>
+              <li><strong>Bergantung Kondisi Geografis:</strong> Potensinya dipengaruhi iklim, cuaca, topografi, dan letak wilayah.</li>
+              <li><strong>Ramah Lingkungan:</strong> Mengurangi pencemaran udara, hujan asam, dan kerusakan ekosistem akibat penambangan fosil.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h3>Infografik: Terbarukan vs Tidak Terbarukan</h3>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Aspek</th>
+                    <th>Energi Terbarukan</th>
+                    <th>Energi Tidak Terbarukan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Sumber</strong></td>
+                    <td>Matahari, angin, air, panas bumi, biomassa, laut</td>
+                    <td>Batu bara, minyak bumi, gas alam</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Ketersediaan</strong></td>
+                    <td>Terus tersedia & terbarui cepat</td>
+                    <td>Terbatas (butuh jutaan tahun terbentuk)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Dampak Lingkungan</strong></td>
+                    <td>Emisi gas rumah kaca sangat rendah</td>
+                    <td>Polusi udara & pemanasan global</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Contoh Sehari-hari</strong></td>
+                    <td>Lampu jalan tenaga surya, PLTA, kompor biogas</td>
+                    <td>Bensin kendaraan, PLTU batu bara, LPG fosil</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2 mt-24">
+          <div class="card highlight-emerald">
+            <h3>🌍 Mengapa Manusia Membutuhkan Energi Terbarukan?</h3>
+            <p>
+              Ketergantungan pada bahan bakar fosil memicu dua krisis besar: <strong>menipisnya cadangan energi fosil</strong> dan <strong>perubahan iklim global</strong> akibat akumulasi gas rumah kaca di atmosfer. Transisi energi menjaga ketahanan energi nasional sekaligus melindungi bumi bagi generasi mendatang.
+            </p>
+          </div>
+          <div class="card highlight-blue">
+            <h3>🌱 Manfaat bagi Lingkungan & Kehidupan</h3>
+            <ul class="bullet-list">
+              <li>Udara lebih bersih dan menurunkan risiko penyakit pernapasan.</li>
+              <li>Mendorong kemandirian energi di daerah terpencil atau pulau-pulau kecil.</li>
+              <li>Menciptakan lapangan kerja baru di bidang teknologi hijau (<em>green technology</em>).</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="mt-24 text-right">
+          <button class="btn btn-primary" onclick="markIntroRead(); navigateTo('explore')">
+            Tandai Selesai & Jelajahi 6 Energi →
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. JELAJAHI 6 BENTUK ENERGI TERBARUKAN -->
+      <section id="sec-explore" class="page-section">
+        <div class="section-header">
+          <h2>🔋 Jelajahi 6 Bentuk Energi Terbarukan</h2>
+          <p>Klik setiap kartu untuk mempelajari prinsip kerja, animasi, diagram perubahan energi, dan kuis mini.</p>
+        </div>
+
+        <div id="energyCardsGrid" class="energy-grid"></div>
+
+        <!-- Detail Panel Interaktif -->
+        <div id="energyDetailContainer" class="detail-panel hidden"></div>
+      </section>
+
+      <!-- 4. SIMULASI PERUBAHAN ENERGI -->
+      <section id="sec-simulation" class="page-section">
+        <div class="section-header">
+          <h2>⚙️ Simulasi Perubahan Energi</h2>
+          <p>Amati alur transformasi energi pada 6 pembangkit listrik energi terbarukan secara visual.</p>
+        </div>
+
+        <div class="card">
+          <div class="sim-controls-top">
+            <label for="simSelect"><strong>Pilih Teknologi Pembangkit:</strong></label>
+            <select id="simSelect" class="form-select">
+              <option value="surya">1. Panel Surya (PLTS)</option>
+              <option value="angin">2. Turbin Angin (PLTB)</option>
+              <option value="air">3. Pembangkit Listrik Tenaga Air (PLTA)</option>
+              <option value="geotermal">4. Pembangkit Listrik Panas Bumi (PLTP)</option>
+              <option value="bioenergi">5. Pembangkit Biogas / Biomassa</option>
+              <option value="laut">6. Pembangkit Energi Laut (Gelombang/Arus)</option>
+            </select>
+
+            <div class="sim-buttons">
+              <button id="btnSimStart" class="btn btn-primary">▶ START</button>
+              <button id="btnSimPause" class="btn btn-accent">⏸ PAUSE</button>
+              <button id="btnSimReset" class="btn btn-secondary">🔄 RESET</button>
+            </div>
+          </div>
+
+          <!-- Canvas / SVG Animasi Simulasi -->
+          <div class="sim-stage">
+            <div id="simVisualBox" class="sim-visual-box"></div>
+            <div class="sim-energy-chain" id="simEnergyChain"></div>
+            <p id="simExplanation" class="sim-explanation"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. GAME EDUKASI (ENERGY CHALLENGE) -->
+      <section id="sec-games" class="page-section">
+        <div class="section-header">
+          <h2>🎮 Game Edukasi: Energy Challenge</h2>
+          <p>Uji ketangkasan dan pemahaman konsep Fisikamu melalui 5 tantangan interaktif!</p>
+        </div>
+
+        <div class="game-settings-bar card">
+          <div>
+            <label for="gameTimerSetting"><strong>⏱ Atur Batas Waktu per Game:</strong></label>
+            <select id="gameTimerSetting" class="form-select inline-select">
+              <option value="45">45 Detik (Cepat)</option>
+              <option value="60" selected>60 Detik (Normal)</option>
+              <option value="90">90 Detik (Santai)</option>
+            </select>
+          </div>
+          <div class="badge-summary">
+            Total Poin Game: <strong id="totalGameScoreDisplay">0</strong> | Selesai: <strong id="completedGamesDisplay">0/5</strong>
+          </div>
+        </div>
+
+        <div class="game-tabs" id="gameTabs">
+          <button class="game-tab active" data-game="1">Game 1: Tebak Sumber</button>
+          <button class="game-tab" data-game="2">Game 2: Pasangkan Teknologi</button>
+          <button class="game-tab" data-game="3">Game 3: Susun Energi</button>
+          <button class="game-tab" data-game="4">Game 4: Benar / Salah</button>
+          <button class="game-tab" data-game="5">Game 5: Misi Penyelamatan Bumi</button>
+        </div>
+
+        <div id="gameArena" class="card game-arena"></div>
+      </section>
+
+      <!-- 6. TANTANGAN BERPIKIR KRITIS -->
+      <section id="sec-critical" class="page-section">
+        <div class="section-header">
+          <h2>🧠 Tantangan Berpikir Kritis (Penalaran C3 & C4)</h2>
+          <p>Analisis studi kasus kontekstual di lingkungan sekitar dan tuliskan argumentasi ilmiahmu.</p>
+        </div>
+
+        <div id="criticalCasesContainer" class="cases-stack"></div>
+      </section>
+
+      <!-- 7. EVALUASI (15 SOAL) -->
+      <section id="sec-evaluation" class="page-section">
+        <div class="section-header">
+          <h2>📝 Evaluasi Akhir: Energy Test (15 Soal)</h2>
+          <p>Terdiri dari 5 soal pemahaman konsep, 5 soal berbasis kasus, dan 5 soal penalaran C3–C4.</p>
+        </div>
+
+        <!-- Form Identitas Sebelum Mulai -->
+        <div id="evalIntroCard" class="card max-w-600">
+          <h3>Identitas Peserta Didik</h3>
+          <p class="muted">Isi nama lengkap dan kelas sebelum memulai evaluasi. Hasil akan tersimpan otomatis ke rekap guru.</p>
+          <div class="form-group">
+            <label for="studentName">Nama Lengkap *</label>
+            <input type="text" id="studentName" class="form-input" placeholder="Contoh: Raka Pratama" required />
+          </div>
+          <div class="form-group">
+            <label for="studentClass">Kelas *</label>
+            <input type="text" id="studentClass" class="form-input" placeholder="Contoh: X IPA 2 / X-2" required />
+          </div>
+          <button id="btnStartEval" class="btn btn-primary">Mulai Evaluasi (15 Soal)</button>
+        </div>
+
+        <!-- Area Pengerjaan Soal Satu per Satu -->
+        <div id="evalQuizCard" class="card hidden">
+          <div class="eval-top-bar">
+            <span id="evalCategoryBadge" class="badge-pill">Pemahaman Konsep</span>
+            <span id="evalQuestionCounter"><strong>Soal 1 dari 15</strong></span>
+          </div>
+
+          <!-- Indikator Nomor Soal -->
+          <div id="questionIndicators" class="q-indicators"></div>
+
+          <div id="evalQuestionBox" class="eval-question-box"></div>
+
+          <div class="eval-nav-buttons">
+            <button id="btnPrevQ" class="btn btn-secondary">← Sebelumnya</button>
+            <button id="btnNextQ" class="btn btn-primary">Selanjutnya →</button>
+            <button id="btnFinishEval" class="btn btn-accent hidden">✅ Selesai & Kirim Nilai</button>
+          </div>
+        </div>
+
+        <!-- Hasil Evaluasi & Pembahasan -->
+        <div id="evalResultCard" class="card hidden"></div>
+      </section>
+
+      <!-- 8. REFLEKSI PEMBELAJARAN -->
+      <section id="sec-reflection" class="page-section">
+        <div class="section-header">
+          <h2>💭 Refleksi Pembelajaran</h2>
+          <p>Tuliskan pemahaman dan gagasanmu setelah menjelajahi dunia energi terbarukan.</p>
+        </div>
+
+        <div class="card">
+          <div class="grid-2 mb-16">
+            <div class="form-group">
+              <label for="refName">Nama Lengkap *</label>
+              <input type="text" id="refName" class="form-input" placeholder="Masukkan nama lengkap" />
+            </div>
+            <div class="form-group">
+              <label for="refClass">Kelas *</label>
+              <input type="text" id="refClass" class="form-input" placeholder="Contoh: X-1" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="refQ1">1. Bentuk energi terbarukan apa yang paling menarik menurutmu? Mengapa?</label>
+            <textarea id="refQ1" rows="3" class="form-input" placeholder="Tuliskan jawabanmu..."></textarea>
+          </div>
+          <div class="form-group">
+            <label for="refQ2">2. Apa perubahan energi yang terjadi pada teknologi tersebut?</label>
+            <textarea id="refQ2" rows="3" class="form-input" placeholder="Contoh: Energi cahaya matahari diubah menjadi energi listrik melalui efek fotovoltaik..."></textarea>
+          </div>
+          <div class="form-group">
+            <label for="refQ3">3. Bagaimana energi terbarukan dapat membantu kehidupan manusia?</label>
+            <textarea id="refQ3" rows="3" class="form-input" placeholder="Tuliskan dampak positifnya..."></textarea>
+          </div>
+          <div class="form-group">
+            <label for="refQ4">4. Jika kamu menjadi seorang ilmuwan, teknologi energi terbarukan apa yang ingin kamu kembangkan?</label>
+            <textarea id="refQ4" rows="3" class="form-input" placeholder="Ceritakan ide inovasimu..."></textarea>
+          </div>
+
+          <button id="btnSubmitReflection" class="btn btn-primary">📤 KIRIM REFLEKSI</button>
+          <p id="reflectionStatusMsg" class="mt-12"></p>
+        </div>
+      </section>
+
+      <!-- 9. PROGRES BELAJAR -->
+      <section id="sec-progress" class="page-section">
+        <div class="section-header">
+          <h2>📊 Progres & Rekap Hasil Belajar</h2>
+          <p>Pantau capaian belajarmu secara menyeluruh pada topik Energi Terbarukan.</p>
+        </div>
+
+        <div class="grid-4">
+          <div class="card stat-card">
+            <small>Materi Dipelajari</small>
+            <h2 id="progMatPct">0%</h2>
+            <span id="progMatDetail" class="muted">0 dari 6 bentuk energi</span>
+          </div>
+          <div class="card stat-card">
+            <small>Game Selesai</small>
+            <h2 id="progGameCount">0 / 5</h2>
+            <span id="progGameBadges" class="muted">Belum ada lencana</span>
+          </div>
+          <div class="card stat-card">
+            <small>Total Skor Game</small>
+            <h2 id="progGameScore">0</h2>
+            <span class="muted">Maksimal 500 poin</span>
+          </div>
+          <div class="card stat-card">
+            <small>Nilai Evaluasi</small>
+            <h2 id="progEvalScore">-</h2>
+            <span id="progEvalPredikat" class="muted">Belum dikerjakan</span>
+          </div>
+        </div>
+
+        <div class="card mt-24">
+          <h3>Status Penyelesaian Pembelajaran</h3>
+          <div class="progress-bar-bg mt-12">
+            <div id="fullProgressBar" class="progress-bar-fill" style="width: 0%"></div>
+          </div>
+          <p id="completionStatusText" class="mt-12 font-bold">Status: Dalam Proses Eksplorasi</p>
+          <div class="mt-16 flex-gap">
+            <a href="LINK_GOOGLE_DOCS" target="_blank" rel="noopener" class="btn btn-secondary">📄 Buka LKPD / Materi Google Docs</a>
+            <button id="btnResetProgress" class="btn btn-danger-outline">Reset Progres Lokal</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Petunjuk Penggunaan -->
+  <div id="guideModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>📖 Petunjuk Penggunaan Media</h3>
+        <button class="btn-icon" onclick="closeGuideModal()">✕</button>
+      </div>
+      <ol class="guide-steps">
+        <li><strong>Mengenal Energi Terbarukan:</strong> Pelajari definisi, ciri, dan perbandingan energi bersih dengan energi fosil.</li>
+        <li><strong>Jelajahi 6 Energi:</strong> Klik masing-masing kartu (Surya, Angin, Air, Panas Bumi, Bioenergi, Laut) untuk melihat ilustrasi, animasi kerja, diagram perubahan energi, dan menjawab kuis cepat.</li>
+        <li><strong>Simulasi Perubahan Energi:</strong> Pilih pembangkit, lalu tekan <em>START</em>, <em>PAUSE</em>, atau <em>RESET</em> untuk mengamati aliran perubahan energi.</li>
+        <li><strong>Game Edukasi:</strong> Selesaikan 5 tantangan berbatas waktu untuk mengumpulkan skor dan lencana.</li>
+        <li><strong>Tantangan Berpikir Kritis:</strong> Analisis 5 studi kasus C3–C4 kontekstual dan cek rubrik pembahasan.</li>
+        <li><strong>Evaluasi & Refleksi:</strong> Kerjakan 15 soal evaluasi dan kirim refleksi. Hasil akan otomatis tercatat ke Google Spreadsheet guru.</li>
+      </ol>
+      <div class="text-right mt-16">
+        <button class="btn btn-primary" onclick="closeGuideModal()">Mengerti, Mulai Belajar!</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
