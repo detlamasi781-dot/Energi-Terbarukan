@@ -1,0 +1,1183 @@
+/* ==========================================================================
+   KONFIGURASI INTEGRASI GOOGLE APPS SCRIPT & GOOGLE DOCS
+   Ganti placeholder di bawah setelah deployment Google Apps Script selesai.
+   ========================================================================== */
+const CONFIG = {
+  GOOGLE_APPS_SCRIPT_URL: "GOOGLE_APPS_SCRIPT_URL",
+  GOOGLE_DOCS_URL: "LINK_GOOGLE_DOCS",
+  GOOGLE_SHEETS_URL: "LINK_GOOGLE_SHEETS"
+};
+
+/* ==========================================================================
+   STATE APLIKASI & PENYIMPANAN LOKAL
+   ========================================================================== */
+const defaultState = {
+  introRead: false,
+  studiedEnergies: [], // id dari 6 energi
+  completedGames: {},  // {1: skor, 2: skor, ...}
+  criticalAnswers: {}, // {1: teks, ...}
+  evalResult: null,    // { name, kelas, score, correct, wrong, predikat }
+  reflectionDone: false
+};
+
+let appState = JSON.parse(localStorage.getItem("ree_state_v1")) || structuredClone(defaultState);
+
+function saveState() {
+  localStorage.setItem("ree_state_v1", JSON.stringify(appState));
+  updateAllProgressUI();
+}
+
+/* ==========================================================================
+   DATA MATERI 6 BENTUK ENERGI TERBARUKAN
+   ========================================================================== */
+const ENERGIES_DATA = [
+  {
+    id: "surya",
+    icon: "☀️",
+    title: "Energi Surya (Matahari)",
+    shortDesc: "Pemanfaatan radiasi cahaya matahari menjadi listrik melalui sel fotovoltaik.",
+    pengertian: "Energi surya adalah energi yang diperoleh dengan mengubah radiasi sinar matahari menjadi energi listrik atau energi termal (panas).",
+    prinsip: "Panel surya tersusun atas sel fotovoltaik berbahan semikonduktor (umumnya silikon). Ketika foton cahaya matahari menumbuk atom silikon, elektron terlepas dan mengalir menciptakan arus listrik searah (DC), lalu diubah inverter menjadi arus bolak-balik (AC).",
+    flow: ["Energi Cahaya (Foton)", "Efek Fotovoltaik (Arus DC)", "Inverter (Arus AC)", "Energi Listrik"],
+    komponen: ["Panel Surya (Modul PV)", "Solar Charge Controller", "Baterai Penyimpan", "Inverter DC ke AC"],
+    tahapan: [
+      "Foton cahaya matahari menyinari permukaan sel silikon pada panel surya.",
+      "Energi foton mengeksitasi elektron sehingga bergerak menghasilkan arus searah (DC).",
+      "Charge controller mengatur arus menuju baterai penyimpanan.",
+      "Inverter mengubah listrik DC menjadi AC agar dapat digunakan peralatan rumah tangga."
+    ],
+    contoh: "Penerangan Jalan Umum Tenaga Surya (PJUTS), PLTS atap sekolah/perumahan di berbagai daerah Indonesia termasuk wilayah pesisir dan kepulauan, serta PLTS Terapung Cirata (Jawa Barat).",
+    kelebihan: "Sumber melimpah sepanjang tahun di wilayah tropis, tanpa polusi suara/asap, perawatan relatif mudah.",
+    keterbatasan: "Bergantung cuaca dan intensitas cahaya (tidak berproduksi pada malam hari), membutuhkan baterai untuk penyimpanan.",
+    svgAnim: `<svg viewBox="0 0 360 150" width="100%" height="140">
+      <rect width="360" height="150" rx="12" fill="#0f294a"/>
+      <circle cx="55" cy="45" r="24" fill="#facc15"/>
+      <line x1="85" y1="55" x2="155" y2="85" stroke="#fde047" stroke-width="3" stroke-dasharray="6 4"/>
+      <polygon points="150,70 225,55 245,95 170,110" fill="#2563eb" stroke="#93c5fd" stroke-width="2"/>
+      <line x1="238" y1="82" x2="290" y2="82" stroke="#10b981" stroke-width="4"/>
+      <rect x="290" y="62" width="46" height="40" rx="6" fill="#10b981"/>
+      <text x="313" y="86" fill="#fff" font-size="11" text-anchor="middle" font-weight="bold">AC 220V</text>
+    </svg>`,
+    quiz: {
+      q: "Komponen pada PLTS yang berfungsi mengubah arus searah (DC) dari panel surya menjadi arus bolak-balik (AC) adalah...",
+      options: ["Generator", "Inverter", "Turbin", "Transformator Step-Down"],
+      answer: 1,
+      explain: "Sel surya menghasilkan arus listrik searah (DC). Inverter bertugas mengubahnya menjadi arus bolak-balik (AC) sesuai standar jaringan listrik rumah."
+    }
+  },
+  {
+    id: "angin",
+    icon: "🌬️",
+    title: "Energi Angin",
+    shortDesc: "Mengubah energi kinetik hembusan angin menjadi energi mekanik dan listrik.",
+    pengertian: "Energi angin adalah energi yang berasal dari pergerakan massa udara akibat perbedaan tekanan dan suhu di atmosfer bumi.",
+    prinsip: "Angin yang bertiup mendorong sudu (baling-baling) turbin dengan prinsip aerodinamika (gaya angkat). Putaran rotor diteruskan melalui poros dan gearbox ke generator untuk menginduksi arus listrik.",
+    flow: ["Energi Kinetik Angin", "Energi Mekanik (Rotasi Turbin)", "Induksi Elektromagnetik", "Energi Listrik"],
+    komponen: ["Baling-baling (Rotor Blades)", "Nacelle (Rumah Mesin)", "Gearbox (Peningkat Putaran)", "Generator Listrik", "Menara (Tower)"],
+    tahapan: [
+      "Aliran angin menerpa bilah turbin yang dirancang aerodinamis.",
+      "Gaya angkat memutar rotor turbin (energi kinetik menjadi mekanik).",
+      "Gearbox mempercepat putaran poros rendah menjadi putaran tinggi.",
+      "Generator mengubah energi mekanik rotasi menjadi energi listrik."
+    ],
+    contoh: "PLTB Sidrap dan PLTB Jeneponto di Sulawesi Selatan, serta kincir angin raksasa lepas pantai (offshore) di Denmark dan Belanda.",
+    kelebihan: "Tidak menghasilkan emisi karbon, lahan di bawah menara tetap dapat dimanfaatkan untuk pertanian/peternakan.",
+    keterbatasan: "Kecepatan angin fluktuatif, membutuhkan wilayah dengan kecepatan angin minimum yang stabil (sekitar 4–5 m/s).",
+    svgAnim: `<svg viewBox="0 0 360 150" width="100%" height="140">
+      <rect width="360" height="150" rx="12" fill="#0f294a"/>
+      <path d="M25,55 Q65,45 95,55" stroke="#38bdf8" stroke-width="3" fill="none"/>
+      <path d="M20,80 Q60,70 90,80" stroke="#38bdf8" stroke-width="3" fill="none"/>
+      <rect x="148" y="65" width="6" height="70" fill="#f8fafc"/>
+      <g transform="translate(151,65)">
+        <g class="spin-slow">
+          <path d="M0,0 L-4,-38 L4,-38 Z" fill="#fff"/>
+          <path d="M0,0 L34,18 L29,25 Z" fill="#fff"/>
+          <path d="M0,0 L-34,18 L-29,25 Z" fill="#fff"/>
+        </g>
+        <circle r="5" fill="#facc15"/>
+      </g>
+      <line x1="160" y1="75" x2="265" y2="75" stroke="#10b981" stroke-width="4"/>
+      <rect x="265" y="55" width="65" height="40" rx="6" fill="#10b981"/>
+      <text x="297" y="79" fill="#fff" font-size="11" text-anchor="middle" font-weight="bold">GENERATOR</text>
+    </svg>`,
+    quiz: {
+      q: "Urutan perubahan energi utama yang terjadi pada pembangkit listrik tenaga bayu (PLTB) adalah...",
+      options: [
+        "Energi potensial → energi kimia → energi listrik",
+        "Energi kinetik angin → energi mekanik → energi listrik",
+        "Energi panas → energi mekanik → energi listrik",
+        "Energi cahaya → energi kinetik → energi listrik"
+      ],
+      answer: 1,
+      explain: "Massa udara bergerak memiliki energi kinetik, memutar sudu turbin (energi mekanik), lalu diubah generator menjadi energi listrik."
+    }
+  },
+  {
+    id: "air",
+    icon: "💧",
+    title: "Energi Air (Hidro)",
+    shortDesc: "Memanfaatkan energi potensial dan kinetik aliran air untuk memutar turbin.",
+    pengertian: "Energi air (hidroelektrik) memanfaatkan beda ketinggian dan debit aliran air untuk menghasilkan energi mekanik dan listrik.",
+    prinsip: "Air yang ditampung pada ketinggian memiliki energi potensial gravitasi ($E_p = m \\cdot g \\cdot h$). Saat dialirkan melalui pipa pesat (penstock), energi potensial berubah menjadi energi kinetik berkecepatan tinggi yang memutar turbin dan generator.",
+    flow: ["Energi Potensial Air", "Energi Kinetik Aliran", "Energi Mekanik Turbin", "Energi Listrik"],
+    komponen: ["Bendungan (Dam)", "Pipa Pesat (Penstock)", "Turbin Air", "Generator", "Transformator & Saluran Transmisi"],
+    tahapan: [
+      "Bendungan menahan air sungai sehingga terbentuk waduk dengan ketinggian tertentu.",
+      "Pintu air dibuka sehingga air meluncur deras melalui pipa pesat (penstock).",
+      "Tekanan dan kecepatan air memutar sudu-sudu turbin air.",
+      "Poros turbin memutar rotor generator sehingga menghasilkan energi listrik."
+    ],
+    contoh: "PLTA Sigura-gura (Sumatera Utara), PLTA Cirata & Saguling (Jawa Barat), serta Pembangkit Listrik Tenaga Mikrohidro (PLTMH) di pedesaan.",
+    kelebihan: "Efisiensi konversi sangat tinggi (hingga 85–90%), pasokan listrik stabil dan dapat diatur sesuai beban puncak.",
+    keterbatasan: "Pembangunan bendungan besar membutuhkan biaya awal tinggi dan dapat mengubah ekosistem sungai.",
+    svgAnim: `<svg viewBox="0 0 360 150" width="100%" height="140">
+      <rect width="360" height="150" rx="12" fill="#0f294a"/>
+      <rect x="20" y="35" width="90" height="95" fill="#0284c7"/>
+      <polygon points="110,35 145,35 165,130 110,130" fill="#cbd5e1"/>
+      <line x1="130" y1="65" x2="215" y2="112" stroke="#38bdf8" stroke-width="10"/>
+      <circle cx="222" cy="112" r="16" fill="#facc15" stroke="#fff" stroke-width="2"/>
+      <rect x="260" y="92" width="75" height="40" rx="6" fill="#10b981"/>
+      <text x="297" y="116" fill="#fff" font-size="11" text-anchor="middle" font-weight="bold">PLTA LISTRIK</text>
+    </svg>`,
+    quiz: {
+      q: "Fungsi utama pipa pesat (penstock) pada sistem PLTA adalah...",
+      options: [
+        "Menyaring sampah plastik dari sungai",
+        "Mengarahkan dan meningkatkan tekanan aliran air menuju turbin",
+        "Mengubah arus AC menjadi DC",
+        "Mendinginkan generator yang panas"
+      ],
+      answer: 1,
+      explain: "Pipa pesat mengalirkan air dari elevasi tinggi ke turbin secara tertutup sehingga energi potensial berubah optimal menjadi energi kinetik bertekanan tinggi."
+    }
+  },
+  {
+    id: "geotermal",
+    icon: "🌋",
+    title: "Energi Panas Bumi (Geotermal)",
+    shortDesc: "Energi termal dari inti dan kerak bumi yang menghasilkan uap penggerak turbin.",
+    pengertian: "Energi panas bumi adalah energi panas yang tersimpan di dalam lapisan kerak bumi akibat peluruhan radioaktif mineral dan aktivitas magmatik.",
+    prinsip: "Air hujan yang meresap ke dalam batuan panas di bawah tanah membentuk reservoir panas bumi. Uap panas bertekanan tinggi dialirkan melalui sumur produksi untuk memutar turbin uap dan generator, lalu uap didinginkan dan diinjeksikan kembali ke bumi.",
+    flow: ["Energi Panas Bumi (Termal)", "Uap Bertekanan Tinggi", "Energi Mekanik Turbin Uap", "Energi Listrik"],
+    komponen: ["Sumur Produksi", "Separator (Pemisah Uap & Air)", "Turbin Uap", "Generator", "Menara Pendingin & Sumur Injeksi"],
+    tahapan: [
+      "Uap panas bumi diekstraksi dari reservoir bawah tanah melalui sumur produksi.",
+      "Separator memisahkan uap kering dari cairan brine agar turbin tidak rusak.",
+      "Uap kering bertekanan tinggi memutar sudu turbin yang terhubung ke generator.",
+      "Uap bekas dikondensasikan menjadi air dan dikembalikan ke bumi melalui sumur injeksi."
+    ],
+    contoh: "PLTP Kamojang dan PLTP Darajat (Jawa Barat), PLTP Sarulla (Sumatera Utara), serta pemanfaatan langsung di Islandia.",
+    kelebihan: "Tidak bergantung cuaca (beroperasi 24 jam nonstop/baseload), jejak lahan relatif kecil, ramah lingkungan.",
+    keterbatasan: "Hanya tersedia di wilayah tektonik/vulkanik tertentu (seperti jalur Ring of Fire), biaya eksplorasi pengeboran awal tinggi.",
+    svgAnim: `<svg viewBox="0 0 360 150" width="100%" height="140">
+      <rect width="360" height="150" rx="12" fill="#0f294a"/>
+      <rect x="0" y="95" width="360" height="55" fill="#7c2d12"/>
+      <ellipse cx="95" cy="128" rx="55" ry="14" fill="#f97316"/>
+      <rect x="90" y="55" width="10" height="65" fill="#e2e8f0"/>
+      <path d="M95,55 L195,55" stroke="#f8fafc" stroke-width="6" stroke-dasharray="6 4"/>
+      <circle cx="205" cy="55" r="16" fill="#facc15"/>
+      <rect x="250" y="38" width="80" height="36" rx="6" fill="#10b981"/>
+      <text x="290" y="60" fill="#fff" font-size="11" text-anchor="middle" font-weight="bold">PLTP OUTPUT</text>
+    </svg>`,
+    quiz: {
+      q: "Mengapa air hasil kondensasi pada PLTP diinjeksikan kembali ke dalam bumi?",
+      options: [
+        "Agar tidak membanjiri pemukiman warga",
+        "Untuk menjaga keseimbangan tekanan dan keberlanjutan reservoir panas bumi",
+        "Karena air tersebut mengandung emas",
+        "Untuk memadamkan magma di inti bumi"
+      ],
+      answer: 1,
+      explain: "Re-injeksi menjaga volume fluida dan tekanan reservoir bawah tanah sehingga sumber panas bumi tetap berkelanjutan."
+    }
+  },
+  {
+    id: "bioenergi",
+    icon: "🌿",
+    title: "Energi Bioenergi",
+    shortDesc: "Energi dari bahan organik (biomassa, biogas, biofuel) melalui proses biologis/termal.",
+    pengertian: "Bioenergi adalah energi terbarukan yang dihasilkan dari materi organik (biomassa) seperti limbah pertanian, kotoran ternak, sampah organik, dan tanaman penghasil minyak.",
+    prinsip: "Energi kimia yang tersimpan dalam ikatan molekul organik (hasil fotosintesis) dilepaskan melalui pembakaran langsung, fermentasi anaerob (menghasilkan gas metana/biogas), atau proses kimia menjadi biodiesel/bioetanol.",
+    flow: ["Energi Kimia Biomassa", "Energi Panas (Pembakaran Gas)", "Energi Mekanik Turbin/Mesin", "Energi Listrik"],
+    komponen: ["Digester Anaerob (Reaktor Biogas)", "Penampung Gas Metana", "Boiler / Mesin Gas", "Generator Listrik"],
+    tahapan: [
+      "Limbah organik dimasukkan ke dalam digester kedap udara (anaerob).",
+      "Bakteri metanogen menguraikan bahan organik menjadi gas metana ($CH_4$) dan $CO_2$.",
+      "Biogas dialirkan untuk memasak atau membakar bahan bakar di mesin/turbin gas.",
+      "Energi panas menggerakkan generator menghasilkan energi listrik."
+    ],
+    contoh: "Program Biodiesel B35/B40 di Indonesia, pembangkit listrik berbasis cangkang sawit di Sumatera & Kalimantan, serta reaktor biogas peternakan.",
+    kelebihan: "Mengurangi tumpukan limbah organik dan emisi metana liar, mendukung ekonomi sirkular masyarakat.",
+    keterbatasan: "Membutuhkan manajemen pasokan bahan baku organik yang rutin, pembakaran tetap menghasilkan emisi (meski bagian dari siklus karbon pendek).",
+    svgAnim: `<svg viewBox="0 0 360 150" width="100%" height="140">
+      <rect width="360" height="150" rx="12" fill="#0f294a"/>
+      <rect x="35" y="65" width="75" height="55" rx="8" fill="#065f46" stroke="#6ee7b7" stroke-width="2"/>
+      <path d="M35,65 Q72,32 110,65 Z" fill="#10b981"/>
+      <text x="72" y="96" fill="#fff" font-size="11" text-anchor="middle" font-weight="bold">DIGESTER</text>
+      <path d="M110,55 L195,55" stroke="#facc15" stroke-width="4"/>
+      <rect x="195" y="40" width="60" height="34" rx="6" fill="#f97316"/>
+      <text x="225" y="61" fill="#fff" font-size="10" text-anchor="middle" font-weight="bold">MESIN GAS</text>
+      <rect x="275" y="40" width="60" height="34" rx="6" fill="#10b981"/>
+      <text x="305" y="61" fill="#fff" font-size="10" text-anchor="middle" font-weight="bold">LISTRIK</text>
+    </svg>`,
+    quiz: {
+      q: "Gas utama yang mudah terbakar dan dihasilkan dari fermentasi anaerob limbah organik pada digester biogas adalah...",
+      options: ["Oksigen (O₂)", "Nitrogen (N₂)", "Metana (CH₄)", "Helium (He)"],
+      answer: 2,
+      explain: "Bakteri anaerob menguraikan limbah organik menjadi biogas dengan kandungan utama gas metana (CH₄) sekitar 50–70%."
+    }
+  },
+  {
+    id: "laut",
+    icon: "🌊",
+    title: "Energi Laut",
+    shortDesc: "Memanfaatkan energi gelombang, pasang surut, dan arus laut menjadi listrik.",
+    pengertian: "Energi laut adalah energi terbarukan yang bersumber dari dinamika lautan, meliputi energi gelombang laut, energi pasang surut (tidal), dan arus laut.",
+    prinsip: "Naik-turunnya gelombang atau aliran arus laut yang kuat menggerakkan pelampung hidrolik atau turbin bawah air (mirip turbin angin bawah laut), lalu memutar generator listrik.",
+    flow: ["Energi Kinetik / Potensial Air Laut", "Energi Mekanik Turbin / Pelampung", "Generator", "Energi Listrik"],
+    komponen: ["Turbin Arus Bawah Laut / Pelampung Gelombang", "Sistem Hidrolik / Gearbox", "Generator Kedap Air", "Kabel Bawah Laut ke Daratan"],
+    tahapan: [
+      "Gerakan gelombang atau arus pasang surut mendorong perangkat konverter energi laut.",
+      "Gerakan naik-turun atau aliran horizontal diubah menjadi putaran poros mekanik.",
+      "Generator di dalam unit kedap air menghasilkan energi listrik.",
+      "Listrik disalurkan ke jaringan daratan melalui kabel bawah laut."
+    ],
+    contoh: "Pembangkit Listrik Tenaga Pasang Surut Sihwa Lake (Korea Selatan) dan Rance (Prancis), serta riset potensi arus selat di Indonesia (seperti Selat Larantuka).",
+    kelebihan: "Indonesia merupakan negara maritim dengan garis pantai sangat panjang, pasang surut dapat diprediksi secara astronomis.",
+    keterbatasan: "Biaya konstruksi dan perawatan bawah laut tinggi, korosi air laut, serta perlu memperhatikan jalur pelayaran dan biota laut.",
+    svgAnim: `<svg viewBox="0 0 360 150" width="100%" height="140">
+      <rect width="360" height="150" rx="12" fill="#0f294a"/>
+      <path d="M0,75 Q45,55 90,75 T180,75 T270,75 T360,75 L360,150 L0,150 Z" fill="#0284c7"/>
+      <rect x="75" y="52" width="38" height="24" rx="6" fill="#facc15"/>
+      <circle cx="185" cy="108" r="16" fill="#38bdf8" stroke="#fff" stroke-width="2"/>
+      <rect x="255" y="90" width="80" height="36" rx="6" fill="#10b981"/>
+      <text x="295" y="112" fill="#fff" font-size="10" text-anchor="middle" font-weight="bold">GRID PANTAI</text>
+    </svg>`,
+    quiz: {
+      q: "Keunggulan utama energi pasang surut (tidal energy) dibandingkan energi angin adalah...",
+      options: [
+        "Tidak membutuhkan air",
+        "Jadwal pasang surut laut dapat diprediksi secara akurat berdasarkan siklus gravitasi Bulan-Matahari",
+        "Biaya pemasangannya paling murah di antara semua pembangkit",
+        "Dapat dipasang di puncak gunung"
+      ],
+      answer: 1,
+      explain: "Pasang surut air laut dipengaruhi gaya gravitasi Bulan dan Matahari sehingga waktunya sangat teratur dan dapat diprediksi jauh hari."
+    }
+  }
+];
+
+/* ==========================================================================
+   NAVIGASI & MODAL
+   ========================================================================== */
+function navigateTo(sectionId) {
+  document.querySelectorAll(".page-section").forEach(sec => sec.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(btn => btn.classList.remove("active"));
+
+  const targetSec = document.getElementById(`sec-${sectionId}`);
+  const targetBtn = document.querySelector(`.nav-item[data-target="${sectionId}"]`);
+  if (targetSec) targetSec.classList.add("active");
+  if (targetBtn) targetBtn.classList.add("active");
+
+  // Tutup sidebar di layar HP
+  document.getElementById("sidebar").classList.remove("open");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.querySelectorAll(".nav-item").forEach(btn => {
+  btn.addEventListener("click", () => navigateTo(btn.dataset.target));
+});
+
+document.getElementById("menuToggle").addEventListener("click", () => {
+  document.getElementById("sidebar").classList.add("open");
+});
+document.getElementById("closeSidebar").addEventListener("click", () => {
+  document.getElementById("sidebar").classList.remove("open");
+});
+
+function openGuideModal() {
+  document.getElementById("guideModal").classList.remove("hidden");
+}
+function closeGuideModal() {
+  document.getElementById("guideModal").classList.add("hidden");
+}
+
+function markIntroRead() {
+  appState.introRead = true;
+  saveState();
+}
+
+/* ==========================================================================
+   RENDER MENU 3: JELAJAHI 6 ENERGI
+   ========================================================================== */
+function renderEnergyCards() {
+  const grid = document.getElementById("energyCardsGrid");
+  grid.innerHTML = ENERGIES_DATA.map(item => {
+    const isDone = appState.studiedEnergies.includes(item.id);
+    return `
+      <div class="energy-card" onclick="openEnergyDetail('${item.id}')" id="ecard-${item.id}">
+        <span class="status-tag ${isDone ? 'done' : ''}">${isDone ? '✓ Dipelajari' : 'Eksplorasi'}</span>
+        <span class="card-icon">${item.icon}</span>
+        <h3>${item.title}</h3>
+        <p class="muted mt-8">${item.shortDesc}</p>
+      </div>
+    `;
+  }).join("");
+}
+
+function openEnergyDetail(id) {
+  const item = ENERGIES_DATA.find(e => e.id === id);
+  if (!item) return;
+
+  document.querySelectorAll(".energy-card").forEach(c => c.classList.remove("selected"));
+  document.getElementById(`ecard-${id}`).classList.add("selected");
+
+  const container = document.getElementById("energyDetailContainer");
+  container.classList.remove("hidden");
+
+  container.innerHTML = `
+    <div class="eval-top-bar">
+      <h3>${item.icon} ${item.title}</h3>
+      <button class="btn btn-secondary" onclick="document.getElementById('energyDetailContainer').classList.add('hidden')">Tutup Detail ✕</button>
+    </div>
+
+    <div class="grid-2 mt-12">
+      <div>
+        <h4>1. Pengertian & Prinsip Kerja</h4>
+        <p>${item.pengertian}</p>
+        <p class="mt-8">${item.prinsip}</p>
+
+        <h4 class="mt-16">2. Diagram Perubahan Energi</h4>
+        <div class="energy-flow-diagram">
+          ${item.flow.map((step, idx) => `
+            <span class="flow-node ${idx === item.flow.length - 1 ? 'final' : ''}">${step}</span>
+            ${idx < item.flow.length - 1 ? '<span>➔</span>' : ''}
+          `).join("")}
+        </div>
+      </div>
+
+      <div>
+        <h4>3. Visualisasi Skema Teknologi</h4>
+        ${item.svgAnim}
+        <h4 class="mt-12">4. Komponen Utama</h4>
+        <ul class="bullet-list">
+          ${item.komponen.map(k => `<li>${k}</li>`).join("")}
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid-2 mt-16">
+      <div>
+        <h4>5. Tahapan Pembangkitan Listrik</h4>
+        <ol class="guide-steps">
+          ${item.tahapan.map(t => `<li>${t}</li>`).join("")}
+        </ol>
+      </div>
+      <div>
+        <h4>6. Penerapan & Analisis</h4>
+        <p><strong>Contoh Penerapan:</strong> ${item.contoh}</p>
+        <p class="mt-8"><strong>Kelebihan:</strong> ${item.kelebihan}</p>
+        <p class="mt-8"><strong>Keterbatasan:</strong> ${item.keterbatasan}</p>
+      </div>
+    </div>
+
+    <div class="mini-quiz-box">
+      <h4>💡 Cek Pemahaman Cepat (${item.title})</h4>
+      <p class="mt-8"><strong>${item.quiz.q}</strong></p>
+      <div class="mt-12" id="miniQuizOpts">
+        ${item.quiz.options.map((opt, i) => `
+          <button class="option-btn" onclick="checkEnergyMiniQuiz('${item.id}', ${i})">${String.fromCharCode(65 + i)}. ${opt}</button>
+        `).join("")}
+      </div>
+      <div id="miniQuizFeedback" class="mt-8"></div>
+    </div>
+  `;
+
+  container.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function checkEnergyMiniQuiz(id, chosenIdx) {
+  const item = ENERGIES_DATA.find(e => e.id === id);
+  const btns = document.querySelectorAll("#miniQuizOpts .option-btn");
+  btns.forEach((b, i) => {
+    b.disabled = true;
+    if (i === item.quiz.answer) b.classList.add("correct");
+    else if (i === chosenIdx) b.classList.add("wrong");
+  });
+
+  const fb = document.getElementById("miniQuizFeedback");
+  const isRight = chosenIdx === item.quiz.answer;
+  fb.innerHTML = `
+    <p><strong>${isRight ? "✅ Tepat Sekali!" : "❌ Kurang Tepat."}</strong> ${item.quiz.explain}</p>
+  `;
+
+  if (!appState.studiedEnergies.includes(id)) {
+    appState.studiedEnergies.push(id);
+    saveState();
+    renderEnergyCards();
+    document.getElementById(`ecard-${id}`).classList.add("selected");
+  }
+}
+
+/* ==========================================================================
+   MENU 4: SIMULASI PERUBAHAN ENERGI (START, PAUSE, RESET)
+   ========================================================================== */
+const SIM_DATA = {
+  surya: {
+    chain: ["Energi Cahaya Matahari", "Energi Listrik DC (Sel PV)", "Energi Listrik AC (Inverter)"],
+    desc: "Foton cahaya matahari menumbuk sel silikon sehingga memicu pergerakan elektron (efek fotovoltaik) dan menghasilkan listrik."
+  },
+  angin: {
+    chain: ["Energi Kinetik Angin", "Energi Mekanik (Putaran Rotor)", "Energi Listrik (Generator)"],
+    desc: "Angin memutar baling-baling turbin, diteruskan ke gearbox dan generator untuk menghasilkan arus listrik induksi."
+  },
+  air: {
+    chain: ["Energi Potensial Air Waduk", "Energi Kinetik (Pipa Pesat)", "Energi Mekanik Turbin", "Energi Listrik"],
+    desc: "Air dari ketinggian mengalir deras memutar sudu turbin air yang terhubung langsung dengan generator."
+  },
+  geotermal: {
+    chain: ["Energi Panas Bumi", "Energi Kinetik Uap Panas", "Energi Mekanik Turbin Uap", "Energi Listrik"],
+    desc: "Uap panas bertekanan tinggi dari reservoir bumi memutar turbin uap dan generator listrik."
+  },
+  bioenergi: {
+    chain: ["Energi Kimia Limbah Organik", "Energi Kimia Biogas (CH₄)", "Energi Panas & Mekanik", "Energi Listrik"],
+    desc: "Fermentasi anaerob menghasilkan gas metana yang dibakar untuk menggerakkan mesin generator."
+  },
+  laut: {
+    chain: ["Energi Kinetik / Potensial Gelombang & Arus", "Energi Mekanik Turbin Laut", "Energi Listrik"],
+    desc: "Gerakan gelombang dan arus laut menggerakkan turbin bawah air atau pelampung hidrolik untuk membangkitkan listrik."
+  }
+};
+
+let simInterval = null;
+let simStep = 0;
+
+function renderSimulationFrame() {
+  const key = document.getElementById("simSelect").value;
+  const data = SIM_DATA[key];
+  const chainBox = document.getElementById("simEnergyChain");
+  const descBox = document.getElementById("simExplanation");
+  const visualBox = document.getElementById("simVisualBox");
+
+  chainBox.innerHTML = data.chain.map((label, idx) => `
+    <span class="flow-node" style="background:${idx === simStep ? '#10b981' : '#1e3a5f'}; transform:${idx === simStep ? 'scale(1.07)' : 'scale(1)'}; transition:0.3s;">
+      ${idx === simStep ? '⚡ ' : ''}${label}
+    </span>
+    ${idx < data.chain.length - 1 ? '<span style="align-self:center;">➔</span>' : ''}
+  `).join("");
+
+  descBox.textContent = data.desc;
+
+  const pulseRadius = 18 + (simStep * 6);
+  const progressX = 90 + (simStep * 110);
+
+  visualBox.innerHTML = `
+    <svg viewBox="0 0 500 160">
+      <rect width="500" height="160" rx="12" fill="#091a32"/>
+      <!-- Sumber -->
+      <circle cx="80" cy="80" r="${pulseRadius}" fill="#facc15" opacity="0.85"/>
+      <text x="80" y="135" fill="#fde047" font-size="12" text-anchor="middle" font-weight="bold">SUMBER ALAM</text>
+      <!-- Jalur Transfer -->
+      <line x1="115" y1="80" x2="385" y2="80" stroke="#334155" stroke-width="8" stroke-linecap="round"/>
+      <line x1="115" y1="80" x2="${Math.min(progressX, 385)}" y2="80" stroke="#10b981" stroke-width="8" stroke-linecap="round"/>
+      <!-- Konverter Tengah -->
+      <rect x="215" y="48" width="70" height="64" rx="10" fill="${simStep >= 1 ? '#2563eb' : '#334155'}" stroke="#93c5fd" stroke-width="2"/>
+      <text x="250" y="84" fill="#fff" font-size="11" text-anchor="middle" font-weight="bold">TURBIN / PV</text>
+      <!-- Output Listrik -->
+      <rect x="385" y="48" width="80" height="64" rx="10" fill="${simStep === data.chain.length - 1 ? '#10b981' : '#334155'}"/>
+      <text x="425" y="84" fill="#fff" font-size="12" text-anchor="middle" font-weight="bold">⚡ LISTRIK</text>
+    </svg>
+  `;
+}
+
+document.getElementById("simSelect").addEventListener("change", () => {
+  clearInterval(simInterval);
+  simInterval = null;
+  simStep = 0;
+  renderSimulationFrame();
+});
+
+document.getElementById("btnSimStart").addEventListener("click", () => {
+  if (simInterval) return;
+  const key = document.getElementById("simSelect").value;
+  const maxStep = SIM_DATA[key].chain.length;
+  simInterval = setInterval(() => {
+    simStep = (simStep + 1) % maxStep;
+    renderSimulationFrame();
+  }, 1100);
+});
+
+document.getElementById("btnSimPause").addEventListener("click", () => {
+  clearInterval(simInterval);
+  simInterval = null;
+});
+
+document.getElementById("btnSimReset").addEventListener("click", () => {
+  clearInterval(simInterval);
+  simInterval = null;
+  simStep = 0;
+  renderSimulationFrame();
+});
+
+/* ==========================================================================
+   MENU 5: GAME EDUKASI (5 TANTANGAN)
+   ========================================================================== */
+let activeGameNum = 1;
+let gameTimerInterval = null;
+let gameTimeLeft = 60;
+
+const GAMES_CONTENT = {
+  1: {
+    title: "Game 1: Tebak Sumber Energi",
+    badge: "Pengamat Energi",
+    prompt: "Perhatikan ilustrasi berikut: Fasilitas pengeboran menarik uap bertekanan tinggi dari batuan panas di bawah tanah lalu mengembalikannya melalui sumur injeksi. Sumber energi apakah ini?",
+    svg: `<div style="font-size:3rem; text-align:center; padding:12px;">🌋♨️⚙️⚡</div>`,
+    options: ["Energi Biomassa", "Energi Panas Bumi (Geotermal)", "Energi Pasang Surut", "Energi Angin Lepas Pantai"],
+    answer: 1,
+    explain: "Uap panas dari batuan bawah permukaan bumi merupakan karakteristik pembangkit listrik tenaga panas bumi (PLTP)."
+  },
+  2: {
+    title: "Game 2: Pasangkan Teknologi & Sumber",
+    badge: "Arsitek Pembangkit",
+    prompt: "Manakah pasangan teknologi dan sumber energi yang PALING TEPAT?",
+    svg: `<div style="font-size:2.4rem; text-align:center; padding:10px;">🔋 Sel Fotovoltaik ⟷ ❓</div>`,
+    options: [
+      "Sel Fotovoltaik ⟷ Radiasi Cahaya Matahari",
+      "Digester Anaerob ⟷ Arus Pasang Surut Laut",
+      "Pipa Pesat (Penstock) ⟷ Hembusan Angin",
+      "Separator Uap Kering ⟷ Limbah Kotoran Ternak"
+    ],
+    answer: 0,
+    explain: "Sel fotovoltaik (PV) mengubah foton cahaya matahari menjadi listrik. Digester anaerob untuk biogas, penstock untuk PLTA, dan separator uap untuk PLTP."
+  },
+  3: {
+    title: "Game 3: Susun Perubahan Energi PLTA",
+    badge: "Master Transformasi",
+    prompt: "Susun urutan transformasi energi pada PLTA dari air di waduk hingga menyalakan lampu rumah!",
+    svg: `<div style="font-size:2.2rem; text-align:center; padding:10px;">🏞️ ➔ 🌊 ➔ ⚙️ ➔ 💡</div>`,
+    options: [
+      "Energi Kinetik → Energi Potensial → Energi Kimia → Energi Listrik",
+      "Energi Potensial Air → Energi Kinetik Air → Energi Mekanik Turbin → Energi Listrik",
+      "Energi Panas → Energi Potensial → Energi Mekanik → Energi Listrik",
+      "Energi Mekanik → Energi Potensial → Energi Kinetik → Energi Listrik"
+    ],
+    answer: 1,
+    explain: "Air di ketinggian waduk menyimpan energi potensial gravitasi, berubah menjadi energi kinetik saat turun di pipa pesat, memutar turbin (mekanik), lalu diubah generator menjadi listrik."
+  },
+  4: {
+    title: "Game 4: Benar atau Salah",
+    badge: "Detektif Konsep",
+    prompt: "PERNYATAAN: \"Energi panas bumi (geotermal) sangat bergantung pada cuaca harian sehingga tidak dapat menghasilkan listrik pada malam hari atau saat mendung.\"",
+    svg: `<div style="font-size:2.4rem; text-align:center; padding:10px;">🌙☁️ 🌋 ⚡</div>`,
+    options: [
+      "BENAR — Karena panas bumi berasal dari sinar matahari",
+      "SALAH — Panas bumi berasal dari dalam kerak bumi sehingga beroperasi stabil 24 jam tanpa terpengaruh cuaca"
+    ],
+    answer: 1,
+    explain: "Pernyataan tersebut SALAH. Berbeda dengan panel surya, PLTP memanfaatkan panas internal bumi yang konstan siang maupun malam."
+  },
+  5: {
+    title: "Game 5: Misi Penyelamatan Bumi",
+    badge: "Pahlawan Iklim",
+    prompt: "MISI: Sebuah desa peternakan sapi menghasilkan berton-ton limbah kotoran setiap hari yang mencemari sungai dan melepas gas metana ke udara. Solusi energi terbarukan manakah yang paling tepat?",
+    svg: `<div style="font-size:2.4rem; text-align:center; padding:10px;">🐄🌱 ➔ 🏭 ➔ 🔥⚡</div>`,
+    options: [
+      "Membangun PLTP karena kotoran sapi menghasilkan magma",
+      "Membangun reaktor biogas (digester anaerob) untuk menangkap gas metana sebagai bahan bakar memasak dan generator listrik",
+      "Membangun pembangkit energi gelombang laut di kandang sapi",
+      "Membakar limbah basah langsung di ruang terbuka"
+    ],
+    answer: 1,
+    explain: "Digester anaerob mengolah limbah ternak menjadi biogas (CH₄) yang bermanfaat sebagai energi sekaligus mencegah pencemaran lingkungan."
+  }
+};
+
+function loadGame(num) {
+  activeGameNum = num;
+  clearInterval(gameTimerInterval);
+  gameTimeLeft = parseInt(document.getElementById("gameTimerSetting").value, 10) || 60;
+
+  document.querySelectorAll(".game-tab").forEach(t => {
+    t.classList.toggle("active", parseInt(t.dataset.game, 10) === num);
+  });
+
+  const g = GAMES_CONTENT[num];
+  const arena = document.getElementById("gameArena");
+
+  arena.innerHTML = `
+    <div class="game-header-bar">
+      <div>
+        <h3>${g.title}</h3>
+        <span class="badge-pill">Lencana: ${g.badge}</span>
+      </div>
+      <div>
+        <strong>⏱ Waktu: <span id="gameTimerText">${gameTimeLeft}</span> detik</strong>
+      </div>
+    </div>
+    ${g.svg}
+    <p class="mt-8"><strong>${g.prompt}</strong></p>
+    <div class="mt-16" id="gameOptionsBox">
+      ${g.options.map((opt, idx) => `
+        <button class="option-btn" onclick="submitGameAnswer(${num}, ${idx})">${opt}</button>
+      `).join("")}
+    </div>
+    <div id="gameFeedbackBox" class="mt-12"></div>
+  `;
+
+  gameTimerInterval = setInterval(() => {
+    gameTimeLeft--;
+    const timerEl = document.getElementById("gameTimerText");
+    if (timerEl) timerEl.textContent = gameTimeLeft;
+    if (gameTimeLeft <= 0) {
+      clearInterval(gameTimerInterval);
+      document.querySelectorAll("#gameOptionsBox .option-btn").forEach(b => b.disabled = true);
+      document.getElementById("gameFeedbackBox").innerHTML = `
+        <p style="color:#dc2626; font-weight:700;">⏰ Waktu habis! Klik ulang tab game ini untuk mencoba lagi.</p>
+      `;
+    }
+  }, 1000);
+}
+
+function submitGameAnswer(num, chosenIdx) {
+  clearInterval(gameTimerInterval);
+  const g = GAMES_CONTENT[num];
+  const btns = document.querySelectorAll("#gameOptionsBox .option-btn");
+  btns.forEach((b, idx) => {
+    b.disabled = true;
+    if (idx === g.answer) b.classList.add("correct");
+    else if (idx === chosenIdx) b.classList.add("wrong");
+  });
+
+  const isCorrect = chosenIdx === g.answer;
+  const scoreEarned = isCorrect ? 100 : 25;
+  appState.completedGames[num] = Math.max(appState.completedGames[num] || 0, scoreEarned);
+  saveState();
+
+  document.getElementById("gameFeedbackBox").innerHTML = `
+    <div class="card highlight-emerald mt-12">
+      <p><strong>${isCorrect ? `🎉 Benar! +${scoreEarned} Poin (Lencana "${g.badge}" Diraih!)` : `💡 Jawaban kurang tepat (+${scoreEarned} Poin partisipasi).`}</strong></p>
+      <p class="mt-8"><strong>Pembahasan Konsep Fisika:</strong> ${g.explain}</p>
+    </div>
+  `;
+}
+
+document.querySelectorAll(".game-tab").forEach(tab => {
+  tab.addEventListener("click", () => loadGame(parseInt(tab.dataset.game, 10)));
+});
+
+/* ==========================================================================
+   MENU 6: TANTANGAN BERPIKIR KRITIS (5 KASUS)
+   ========================================================================== */
+const CRITICAL_CASES = [
+  {
+    id: 1,
+    title: "Kasus 1: Pemanfaatan Energi Surya di Lingkungan Sekolah (Konteks Batam)",
+    scenario: "Sebuah SMA di Kota Batam memiliki atap gedung yang luas dan mendapat penyinaran matahari tropis sepanjang tahun. Pihak sekolah berencana memasang PLTS Atap untuk mengurangi tagihan listrik siang hari.",
+    question: "Analisislah bagaimana panel surya bekerja mengubah cahaya matahari menjadi listrik AC di ruang kelas, serta jelaskan mengapa sistem PLTS Atap tanpa baterai tetap efisien untuk kebutuhan listrik sekolah pada siang hari! (C4)",
+    rubric: "Panel surya menangkap foton cahaya matahari sehingga memicu efek fotovoltaik pada sel silikon menghasilkan listrik DC, kemudian inverter mengubahnya menjadi AC. Karena jam belajar sekolah berlangsung pada pagi–sore hari (saat radiasi matahari optimal), listrik dapat langsung dipakai tanpa perlu investasi baterai besar."
+  },
+  {
+    id: 2,
+    title: "Kasus 2: Potensi Energi Angin di Wilayah Pesisir",
+    scenario: "Sebuah pulau kecil di wilayah kepulauan memiliki kecepatan angin pesisir rata-rata 6 m/s sepanjang musim angin, namun belum terjangkau jaringan kabel listrik utama.",
+    question: "Jelaskan proses transformasi energi pada turbin angin hingga menyalakan lampu rumah warga, dan faktor fisika apa yang memengaruhi besar daya listrik yang dihasilkan turbin? (C3–C4)",
+    rubric: "Energi kinetik angin memutar bilah turbin (energi mekanik) dan dipacu gearbox menuju generator menghasilkan listrik. Besar daya angin dipengaruhi rapat massa udara, luas sapuan rotor, dan pangkat tiga kecepatan angin (P ∝ v³)."
+  },
+  {
+    id: 3,
+    title: "Kasus 3: Pemanfaatan Aliran Sungai Berdebit Besar",
+    scenario: "Sebuah daerah pedesaan di dataran tinggi memiliki aliran sungai dengan debit air stabil dan beda ketinggian (head) sebesar 15 meter.",
+    question: "Rancang alur pemanfaatan aliran sungai tersebut menjadi Pembangkit Listrik Tenaga Mikrohidro (PLTMH) serta jelaskan hubungan antara ketinggian jatuh air dengan energi listrik yang dihasilkan! (C3)",
+    rubric: "Air dialirkan melalui saluran pembawa menuju bak penenang dan pipa pesat (penstock) ke turbin mikrohidro. Semakin besar ketinggian jatuh air (h), semakin besar energi potensial gravitasi (Ep = m·g·h) yang terkonversi menjadi energi kinetik dan listrik."
+  },
+  {
+    id: 4,
+    title: "Kasus 4: Pengolahan Limbah Organik Kantin & Pasar",
+    scenario: "Sebuah kawasan pasar tradisional dan kantin sekolah menghasilkan ratusan kilogram limbah sisa sayuran dan makanan setiap hari yang menimbulkan bau tidak sedap.",
+    question: "Jelaskan mekanisme perubahan energi yang terjadi jika limbah organik tersebut diolah menggunakan reaktor biogas untuk menyalakan kompor kantin atau generator listrik! (C3)",
+    rubric: "Energi kimia dalam limbah organik diuraikan bakteri anaerob menghasilkan gas metana (energi kimia biogas). Saat dibakar, terjadi perubahan energi kimia menjadi energi panas (termal), dan jika menggerakkan mesin generator berubah menjadi energi mekanik lalu energi listrik."
+  },
+  {
+    id: 5,
+    title: "Kasus 5: Pemilihan Sumber Energi Berdasarkan Kondisi Geografis",
+    scenario: "Pemerintah daerah ingin membangun pembangkit listrik bersih berkapasitas stabil 24 jam di sebuah wilayah pegunungan vulkanik aktif yang memiliki banyak manifestasi uap panas alami.",
+    question: "Tentukan sumber energi terbarukan yang paling tepat dipilih, berikan alasan ilmiahnya, serta bandingkan keunggulannya dibandingkan PLTS untuk beban dasar (baseload) 24 jam! (C4)",
+    rubric: "Sumber paling tepat adalah Energi Panas Bumi (PLTP). Wilayah vulkanik memiliki gradien panas bumi tinggi dan reservoir uap alami. Dibandingkan PLTS yang bergantung sinar matahari (intermiten), PLTP mampu memasok listrik stabil 24 jam penuh."
+  }
+];
+
+function renderCriticalCases() {
+  const container = document.getElementById("criticalCasesContainer");
+  container.innerHTML = CRITICAL_CASES.map(c => `
+    <div class="card">
+      <h3>${c.title}</h3>
+      <p class="mt-8">${c.scenario}</p>
+      <p class="mt-8"><strong>Pertanyaan Penalaran:</strong> ${c.question}</p>
+      <div class="form-group mt-12">
+        <textarea id="caseInput-${c.id}" rows="3" class="form-input" placeholder="Tuliskan analisis ilmiahmu di sini...">${appState.criticalAnswers[c.id] || ""}</textarea>
+      </div>
+      <button class="btn btn-primary" onclick="saveAndRevealRubric(${c.id})">Simpan Jawaban & Lihat Pembahasan</button>
+      <div id="caseRubric-${c.id}" class="card highlight-emerald mt-12 ${appState.criticalAnswers[c.id] ? '' : 'hidden'}">
+        <strong>🔑 Kunci Analisis & Pembahasan Fisika:</strong>
+        <p class="mt-8">${c.rubric}</p>
+      </div>
+    </div>
+  `).join("");
+}
+
+function saveAndRevealRubric(id) {
+  const val = document.getElementById(`caseInput-${id}`).value.trim();
+  if (!val) {
+    alert("Silakan tuliskan jawaban analisis terlebih dahulu sebelum melihat pembahasan.");
+    return;
+  }
+  appState.criticalAnswers[id] = val;
+  saveState();
+  document.getElementById(`caseRubric-${id}`).classList.remove("hidden");
+}
+
+/* ==========================================================================
+   MENU 7: EVALUASI 15 SOAL (SATU PER SATU + KIRIM KE GOOGLE SHEETS)
+   ========================================================================== */
+const EVAL_QUESTIONS = [
+  // 1-5: Pemahaman Konsep
+  {
+    cat: "Pemahaman Konsep",
+    q: "1. Manakah pernyataan yang paling tepat menggambarkan pengertian energi terbarukan?",
+    opts: [
+      "Energi yang berasal dari fosil purba dan membutuhkan jutaan tahun untuk terbentuk kembali",
+      "Energi yang bersumber dari proses alam berkelanjutan dan dapat diperbarui dalam waktu singkat",
+      "Energi yang hanya dapat digunakan pada wilayah industri berat",
+      "Energi yang menghasilkan emisi karbon dioksida tinggi saat beroperasi"
+    ],
+    ans: 1,
+    exp: "Energi terbarukan berasal dari fenomena alam yang terus diperbarui secara alami seperti matahari, angin, air, panas bumi, biomassa, dan laut."
+  },
+  {
+    cat: "Pemahaman Konsep",
+    q: "2. Peristiwa terlepasnya elektron pada bahan semikonduktor silikon akibat tumbukan foton cahaya matahari disebut...",
+    opts: ["Efek Doppler", "Efek Fotovoltaik", "Induksi Elektromagnetik", "Konveksi Termal"],
+    ans: 1,
+    exp: "Efek fotovoltaik adalah fenomena munculnya tegangan dan arus listrik ketika material semikonduktor menyerap foton cahaya."
+  },
+  {
+    cat: "Pemahaman Konsep",
+    q: "3. Perubahan bentuk energi yang terjadi secara berurutan pada Pembangkit Listrik Tenaga Bayu (PLTB) adalah...",
+    opts: [
+      "Energi kinetik angin → energi mekanik → energi listrik",
+      "Energi potensial angin → energi panas → energi listrik",
+      "Energi kimia → energi mekanik → energi listrik",
+      "Energi cahaya → energi kinetik → energi listrik"
+    ],
+    ans: 0,
+    exp: "Angin bergerak memiliki energi kinetik, memutar sudu turbin (energi mekanik), lalu diubah generator menjadi energi listrik."
+  },
+  {
+    cat: "Pemahaman Konsep",
+    q: "4. Sumber energi panas pada Pembangkit Listrik Tenaga Panas Bumi (PLTP) berasal dari...",
+    opts: [
+      "Pembakaran batu bara di bawah permukaan tanah",
+      "Peluruhan unsur radioaktif mineral dan aktivitas magmatik di dalam kerak bumi",
+      "Pantulan cahaya matahari oleh air laut",
+      "Fermentasi limbah pertanian di kedalaman laut"
+    ],
+    ans: 1,
+    exp: "Panas geotermal berasal dari gradien termal interior bumi akibat peluruhan radioaktif alami dan panas magma."
+  },
+  {
+    cat: "Pemahaman Konsep",
+    q: "5. Bahan bakar nabati cair seperti biodiesel dan bioetanol termasuk dalam kelompok...",
+    opts: ["Energi Geotermal", "Energi Pasang Surut", "Bioenergi (Biofuel)", "Energi Angin"],
+    ans: 2,
+    exp: "Biodiesel dan bioetanol merupakan biofuel yang diolah dari biomassa tumbuhan (kelapa sawit, tebu, singkong)."
+  },
+
+  // 6-10: Berbasis Kasus
+  {
+    cat: "Berbasis Kasus",
+    q: "6. Sebuah gedung sekolah memasang panel surya di atap. Pada siang hari yang cerah, listrik dari panel surya digunakan menyalakan komputer dan kipas angin kelas. Komponen wajib yang menghubungkan panel surya dengan stopkontak kelas adalah...",
+    opts: ["Turbin uap", "Inverter DC ke AC", "Digester anaerob", "Pipa pesat"],
+    ans: 1,
+    exp: "Panel surya mengeluarkan arus searah (DC), sedangkan peralatan listrik sekolah memerlukan arus bolak-balik (AC) dari inverter."
+  },
+  {
+    cat: "Berbasis Kasus",
+    q: "7. Warga di daerah pesisir pantai memanfaatkan perbedaan tinggi permukaan air laut saat pasang naik dan pasang surut untuk memutar turbin. Teknologi ini memanfaatkan jenis energi...",
+    opts: ["Energi gelombang permukaan", "Energi pasang surut (tidal)", "Energi panas bumi", "Energi biomassa"],
+    ans: 1,
+    exp: "Naik turunnya permukaan laut secara periodik akibat gravitasi Bulan dan Matahari disebut energi pasang surut (tidal)."
+  },
+  {
+    cat: "Berbasis Kasus",
+    q: "8. Peternak sapi perah membangun tangki tertutup kedap udara untuk menampung kotoran ternak sehingga menghasilkan gas yang dialirkan ke kompor. Gas utama yang dimanfaatkan adalah...",
+    opts: ["Metana (CH₄)", "Oksigen (O₂)", "Karbon monoksida (CO)", "Nitrogen (N₂)"],
+    ans: 0,
+    exp: "Penguraian anaerob limbah organik menghasilkan biogas dengan komponen utama gas metana (CH₄)."
+  },
+  {
+    cat: "Berbasis Kasus",
+    q: "9. Pada sebuah PLTA, pintu air waduk dibuka sehingga air mengalir deras melalui saluran tertutup miring menuju rumah turbin. Saluran tertutup tersebut dinamakan...",
+    opts: ["Separator", "Pipa pesat (penstock)", "Inverter", "Kondensor"],
+    ans: 1,
+    exp: "Pipa pesat (penstock) menyalurkan air bertekanan dari bendungan langsung ke sudu turbin air."
+  },
+  {
+    cat: "Berbasis Kasus",
+    q: "10. Sebuah pulau kecil ingin mengurangi penggunaan generator diesel berbahan bakar solar dengan memanfaatkan angin laut yang bertiup kencang sepanjang tahun. Tantangan teknis utama yang harus diantisipasi adalah...",
+    opts: [
+      "Angin menghasilkan asap hitam beracun",
+      "Fluktuasi kecepatan angin sehingga memerlukan sistem baterai atau hibrida agar pasokan listrik tetap stabil",
+      "Turbin angin hanya bekerja saat hujan lebat",
+      "Energi angin tidak dapat diubah menjadi arus AC"
+    ],
+    ans: 1,
+    exp: "Kecepatan angin bersifat intermiten (berubah-ubah), sehingga sistem penyimpanan energi atau pembangkit hibrida diperlukan."
+  },
+
+  // 11-15: Penalaran C3 & C4
+  {
+    cat: "Penalaran C3–C4",
+    q: "11. Dua bendungan PLTA memiliki debit air yang sama, namun Bendungan A memiliki ketinggian jatuh air (head) 40 meter sedangkan Bendungan B hanya 10 meter. Berdasarkan konsep energi potensial gravitasi, perbandingan daya listrik ideal Bendungan A terhadap Bendungan B adalah...",
+    opts: ["1 : 4", "2 : 1", "4 : 1", "16 : 1"],
+    ans: 2,
+    exp: "Energi potensial Ep = m·g·h berbanding lurus dengan ketinggian (h). Karena 40 m / 10 m = 4, maka energi A empat kali energi B (4 : 1)."
+  },
+  {
+    cat: "Penalaran C3–C4",
+    q: "12. Mengapa pada PLTP (Panas Bumi) diperlukan alat separator sebelum uap dialirkan ke turbin uap?",
+    opts: [
+      "Untuk mencampurkan pasir ke dalam uap agar putaran turbin lebih berat",
+      "Untuk memisahkan butiran air/cairan brine dari uap kering agar sudu turbin tidak mengalami korosi dan erosi",
+      "Untuk menurunkan suhu uap hingga membeku",
+      "Untuk mengubah uap air menjadi gas metana"
+    ],
+    ans: 1,
+    exp: "Uap basah yang mengandung butiran cairan mineral dapat merusak dan mengikis sudu turbin berkecepatan tinggi."
+  },
+  {
+    cat: "Penalaran C3–C4",
+    q: "13. Sebuah wilayah dataran rendah tidak memiliki sungai berarus deras, tidak berada di zona vulkanik, namun memiliki lahan perkebunan sawit yang luas serta intensitas matahari tinggi. Kombinasi energi terbarukan paling rasional adalah...",
+    opts: [
+      "PLTP dan PLTA Bendungan Besar",
+      "PLTS dan Pembangkit Biomassa (cangkang/limbah sawit)",
+      "PLTB Lepas Pantai dan Energi Pasang Surut",
+      "PLTP dan Energi Gelombang Laut"
+    ],
+    ans: 1,
+    exp: "Potensi radiasi matahari mendukung PLTS, sedangkan limbah perkebunan sawit (cangkang/tandan kosong) sangat potensial untuk pembangkit biomassa."
+  },
+  {
+    cat: "Penalaran C3–C4",
+    q: "14. Dalam perspektif siklus karbon, mengapa pembakaran biogas dari limbah ternak dianggap jauh lebih ramah lingkungan dibandingkan membiarkan limbah ternak membusuk terbuka?",
+    opts: [
+      "Karena pembakaran biogas menghasilkan oksigen murni",
+      "Karena gas metana (CH₄) memiliki potensi pemanasan global puluhan kali lebih kuat daripada CO₂; membakarnya mengubah metana menjadi energi sekaligus menurunkan dampak efek rumah kaca",
+      "Karena limbah ternak tidak mengandung unsur karbon",
+      "Karena biogas menyerap seluruh karbon di atmosfer"
+    ],
+    ans: 1,
+    exp: "Menangkap dan membakar metana memanfaatkannya sebagai energi berguna dan mencegah pelepasan gas metana liar yang daya rusak atmosfernya jauh lebih tinggi daripada CO₂."
+  },
+  {
+    cat: "Penalaran C3–C4",
+    q: "15. Jika efisiensi total sebuah panel surya adalah 20% dan radiasi matahari yang diterima permukaan panel sebesar 1.000 Watt, maka daya listrik yang dihasilkan panel tersebut adalah...",
+    opts: ["20 Watt", "200 Watt", "500 Watt", "800 Watt"],
+    ans: 1,
+    exp: "Daya output = Efisiensi × Daya input = 20% × 1.000 W = 200 Watt."
+  }
+];
+
+let currentEvalIdx = 0;
+let userEvalAnswers = new Array(EVAL_QUESTIONS.length).fill(null);
+let evalStudent = { name: "", kelas: "" };
+
+document.getElementById("btnStartEval").addEventListener("click", () => {
+  const name = document.getElementById("studentName").value.trim();
+  const kelas = document.getElementById("studentClass").value.trim();
+  if (!name || !kelas) {
+    alert("Mohon isi Nama Lengkap dan Kelas terlebih dahulu.");
+    return;
+  }
+  evalStudent = { name, kelas };
+  currentEvalIdx = 0;
+  userEvalAnswers = new Array(EVAL_QUESTIONS.length).fill(null);
+
+  document.getElementById("evalIntroCard").classList.add("hidden");
+  document.getElementById("evalResultCard").classList.add("hidden");
+  document.getElementById("evalQuizCard").classList.remove("hidden");
+  renderEvalQuestion();
+});
+
+function renderEvalQuestion() {
+  const qObj = EVAL_QUESTIONS[currentEvalIdx];
+  document.getElementById("evalCategoryBadge").textContent = qObj.cat;
+  document.getElementById("evalQuestionCounter").innerHTML = `<strong>Soal ${currentEvalIdx + 1} dari ${EVAL_QUESTIONS.length}</strong>`;
+
+  // Indikator nomor
+  const indBox = document.getElementById("questionIndicators");
+  indBox.innerHTML = EVAL_QUESTIONS.map((_, idx) => `
+    <button class="q-dot ${idx === currentEvalIdx ? 'current' : ''} ${userEvalAnswers[idx] !== null ? 'answered' : ''}"
+      onclick="jumpToQuestion(${idx})">${idx + 1}</button>
+  `).join("");
+
+  // Soal & Opsi
+  const qBox = document.getElementById("evalQuestionBox");
+  qBox.innerHTML = `
+    <h3 class="mb-16">${qObj.q}</h3>
+    ${qObj.opts.map((opt, idx) => `
+      <button class="option-btn ${userEvalAnswers[currentEvalIdx] === idx ? 'selected' : ''}"
+        onclick="selectEvalOption(${idx})">
+        ${String.fromCharCode(65 + idx)}. ${opt}
+      </button>
+    `).join("")}
+  `;
+
+  document.getElementById("btnPrevQ").disabled = currentEvalIdx === 0;
+  const isLast = currentEvalIdx === EVAL_QUESTIONS.length - 1;
+  document.getElementById("btnNextQ").classList.toggle("hidden", isLast);
+  document.getElementById("btnFinishEval").classList.toggle("hidden", !isLast);
+}
+
+function selectEvalOption(optIdx) {
+  userEvalAnswers[currentEvalIdx] = optIdx;
+  renderEvalQuestion();
+}
+
+function jumpToQuestion(idx) {
+  currentEvalIdx = idx;
+  renderEvalQuestion();
+}
+
+document.getElementById("btnPrevQ").addEventListener("click", () => {
+  if (currentEvalIdx > 0) {
+    currentEvalIdx--;
+    renderEvalQuestion();
+  }
+});
+
+document.getElementById("btnNextQ").addEventListener("click", () => {
+  if (currentEvalIdx < EVAL_QUESTIONS.length - 1) {
+    currentEvalIdx++;
+    renderEvalQuestion();
+  }
+});
+
+document.getElementById("btnFinishEval").addEventListener("click", async () => {
+  const unanswered = userEvalAnswers.filter(a => a === null).length;
+  if (unanswered > 0) {
+    const confirmSubmit = confirm(`Masih ada ${unanswered} soal yang belum dijawab. Tetap selesaikan evaluasi?`);
+    if (!confirmSubmit) return;
+  }
+
+  let correct = 0;
+  EVAL_QUESTIONS.forEach((q, idx) => {
+    if (userEvalAnswers[idx] === q.ans) correct++;
+  });
+  const wrong = EVAL_QUESTIONS.length - correct;
+  const score = Math.round((correct / EVAL_QUESTIONS.length) * 100);
+
+  let predikat = "Perlu Bimbingan";
+  if (score >= 90) predikat = "Sangat Baik (A)";
+  else if (score >= 80) predikat = "Baik (B)";
+  else if (score >= 70) predikat = "Cukup (C)";
+
+  appState.evalResult = {
+    name: evalStudent.name,
+    kelas: evalStudent.kelas,
+    score,
+    correct,
+    wrong,
+    predikat
+  };
+  saveState();
+
+  const totalGameScore = Object.values(appState.completedGames).reduce((a, b) => a + b, 0);
+
+  // Kirim otomatis ke Google Apps Script
+  const syncStatus = await sendToGoogleSheets({
+    action: "SUBMIT_EVALUATION",
+    nama: evalStudent.name,
+    kelas: evalStudent.kelas,
+    skorGame: totalGameScore,
+    nilaiEvaluasi: score,
+    jumlahBenar: correct,
+    jumlahSalah: wrong,
+    predikat: predikat
+  });
+
+  document.getElementById("evalQuizCard").classList.add("hidden");
+  const resCard = document.getElementById("evalResultCard");
+  resCard.classList.remove("hidden");
+
+  resCard.innerHTML = `
+    <h2>🎉 Hasil Evaluasi: ${evalStudent.name} (${evalStudent.kelas})</h2>
+    <div class="grid-4 mt-16">
+      <div class="stat-pill"><span>${score}</span><small>Nilai Akhir</small></div>
+      <div class="stat-pill"><span>${correct}</span><small>Jawaban Benar</small></div>
+      <div class="stat-pill"><span>${wrong}</span><small>Jawaban Salah</small></div>
+      <div class="stat-pill"><span>${predikat}</span><small>Predikat</small></div>
+    </div>
+    <p class="mt-12 muted">${syncStatus}</p>
+
+    <div class="mt-16">
+      <button class="btn btn-primary" onclick="restartEvaluation()">🔄 Ulangi Evaluasi</button>
+    </div>
+
+    <h3 class="mt-24">📚 Pembahasan Kunci Jawaban</h3>
+    <div class="mt-12">
+      ${EVAL_QUESTIONS.map((q, i) => {
+        const uAns = userEvalAnswers[i];
+        const isRight = uAns === q.ans;
+        return `
+          <div class="card mt-12" style="border-left: 5px solid ${isRight ? '#10b981' : '#ef4444'}">
+            <p><strong>${q.q}</strong></p>
+            <p class="mt-8">Jawaban Kamu: <strong>${uAns !== null ? q.opts[uAns] : 'Tidak dijawab'}</strong> (${isRight ? '✅ Benar' : '❌ Salah'})</p>
+            <p>Kunci Jawaban: <strong>${q.opts[q.ans]}</strong></p>
+            <p class="muted mt-8"><em>Pembahasan:</em> ${q.exp}</p>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+function restartEvaluation() {
+  document.getElementById("evalResultCard").classList.add("hidden");
+  document.getElementById("evalIntroCard").classList.remove("hidden");
+}
+
+/* ==========================================================================
+   MENU 8: REFLEKSI PEMBELAJARAN
+   ========================================================================== */
+document.getElementById("btnSubmitReflection").addEventListener("click", async () => {
+  const nama = document.getElementById("refName").value.trim() || evalStudent.name;
+  const kelas = document.getElementById("refClass").value.trim() || evalStudent.kelas;
+  const q1 = document.getElementById("refQ1").value.trim();
+  const q2 = document.getElementById("refQ2").value.trim();
+  const q3 = document.getElementById("refQ3").value.trim();
+  const q4 = document.getElementById("refQ4").value.trim();
+
+  if (!nama || !kelas || !q1 || !q2 || !q3 || !q4) {
+    alert("Mohon lengkapi nama, kelas, dan seluruh 4 pertanyaan refleksi.");
+    return;
+  }
+
+  appState.reflectionDone = true;
+  saveState();
+
+  const statusMsg = document.getElementById("reflectionStatusMsg");
+  statusMsg.textContent = "⏳ Mengirim refleksi pembelajaran...";
+
+  const resText = await sendToGoogleSheets({
+    action: "SUBMIT_REFLECTION",
+    nama,
+    kelas,
+    refleksi1: q1,
+    refleksi2: q2,
+    refleksi3: q3,
+    refleksi4: q4
+  });
+
+  statusMsg.innerHTML = `<strong>✅ Refleksi tersimpan!</strong> ${resText}`;
+});
+
+/* ==========================================================================
+   INTEGRASI GOOGLE APPS SCRIPT (FETCH POST + OFFLINE FALLBACK)
+   ========================================================================== */
+async function sendToGoogleSheets(payload) {
+  if (!navigator.onLine) {
+    return "Mode Luring: Data disimpan di perangkat (sambungkan internet untuk sinkronisasi ke Google Sheets).";
+  }
+  if (!CONFIG.GOOGLE_APPS_SCRIPT_URL || CONFIG.GOOGLE_APPS_SCRIPT_URL === "GOOGLE_APPS_SCRIPT_URL") {
+    return "Catatan: URL Google Apps Script belum dikonfigurasi (masih placeholder). Data tersimpan lokal di browser.";
+  }
+
+  try {
+    await fetch(CONFIG.GOOGLE_APPS_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    return "Data berhasil dikirim dan direkap ke Google Spreadsheet guru.";
+  } catch (err) {
+    return "Gagal terhubung ke server Google Sheets, namun progres tetap aman tersimpan di perangkat.";
+  }
+}
+
+/* ==========================================================================
+   MENU 9 & GLOBAL PROGRES BELAJAR
+   ========================================================================== */
+function updateAllProgressUI() {
+  const matCount = appState.studiedEnergies.length;
+  const gameCount = Object.keys(appState.completedGames).length;
+  const totalGameScore = Object.values(appState.completedGames).reduce((a, b) => a + b, 0);
+  const evalDone = appState.evalResult !== null ? 1 : 0;
+  const refDone = appState.reflectionDone ? 1 : 0;
+  const introDone = appState.introRead ? 1 : 0;
+
+  // Bobot total: 1 intro + 6 energi + 5 game + 1 evaluasi + 1 refleksi = 14 item
+  const completedUnits = introDone + matCount + gameCount + evalDone + refDone;
+  const pct = Math.min(100, Math.round((completedUnits / 14) * 100));
+
+  // Sidebar & Beranda
+  document.getElementById("sidebarProgressPct").textContent = `${pct}%`;
+  document.getElementById("sidebarProgressBar").style.width = `${pct}%`;
+  document.getElementById("homeProgressBar").style.width = `${pct}%`;
+  document.getElementById("homeProgressText").textContent = `${pct}% Selesai`;
+
+  document.getElementById("homeMatCount").textContent = `${matCount}/6`;
+  document.getElementById("homeGameCount").textContent = `${gameCount}/5`;
+  document.getElementById("homeEvalScore").textContent = appState.evalResult ? appState.evalResult.score : "-";
+
+  // Game header
+  document.getElementById("totalGameScoreDisplay").textContent = totalGameScore;
+  document.getElementById("completedGamesDisplay").textContent = `${gameCount}/5`;
+
+  // Menu Progres
+  const matPct = Math.round((matCount / 6) * 100);
+  document.getElementById("progMatPct").textContent = `${matPct}%`;
+  document.getElementById("progMatDetail").textContent = `${matCount} dari 6 bentuk energi`;
+  document.getElementById("progGameCount").textContent = `${gameCount} / 5`;
+  document.getElementById("progGameBadges").textContent = gameCount > 0 ? `${gameCount} Lencana Diraih` : "Belum ada lencana";
+  document.getElementById("progGameScore").textContent = totalGameScore;
+
+  if (appState.evalResult) {
+    document.getElementById("progEvalScore").textContent = appState.evalResult.score;
+    document.getElementById("progEvalPredikat").textContent = appState.evalResult.predikat;
+  } else {
+    document.getElementById("progEvalScore").textContent = "-";
+    document.getElementById("progEvalPredikat").textContent = "Belum dikerjakan";
+  }
+
+  document.getElementById("fullProgressBar").style.width = `${pct}%`;
+  document.getElementById("completionStatusText").textContent =
+    pct === 100
+      ? "Status: 🎉 SELESAI 100% — Selamat, kamu telah menuntaskan seluruh eksplorasi Energi Terbarukan!"
+      : `Status: Dalam Proses Eksplorasi (${pct}% tercapai)`;
+}
+
+document.getElementById("btnResetProgress").addEventListener("click", () => {
+  if (confirm("Yakin ingin mengatur ulang seluruh progres belajar lokal di browser ini?")) {
+    appState = structuredClone(defaultState);
+    saveState();
+    renderEnergyCards();
+    renderCriticalCases();
+  }
+});
+
+/* Deteksi Online / Offline */
+function updateOnlineStatus() {
+  const banner = document.getElementById("offlineBanner");
+  banner.classList.toggle("hidden", navigator.onLine);
+}
+window.addEventListener("online", updateOnlineStatus);
+window.addEventListener("offline", updateOnlineStatus);
+
+/* Inisialisasi Awal */
+renderEnergyCards();
+renderSimulationFrame();
+loadGame(1);
+renderCriticalCases();
+updateAllProgressUI();
+updateOnlineStatus();
